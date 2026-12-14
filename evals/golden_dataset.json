@@ -1,0 +1,82 @@
+[
+  {
+    "id": "eval-01",
+    "category": "single_hop_architecture",
+    "question": "What chunk size, chunk overlap, and embedding model dimensions does Meridian Cloud Platform use during ingestion?",
+    "reference_answer": "Meridian Cloud Platform splits documents into 800-character chunks with a 120-character overlap and embeds them using OpenAI text-embedding-3-small with 1536 dimensions.",
+    "expected_sources": ["architecture_overview.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-02",
+    "category": "single_hop_hybrid_rrf",
+    "question": "How does Hybrid RAG combine dense and lexical rankings, and what RRF constant k is configured?",
+    "reference_answer": "Hybrid RAG executes parallel dense vector search and lexical full-text search (PostgreSQL tsvector/ts_rank_cd for PgVector or BM25 for Pinecone) and merges results using Reciprocal Rank Fusion (RRF) with k = 60.",
+    "expected_sources": ["architecture_overview.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-03",
+    "category": "single_hop_security",
+    "question": "How does the platform enforce multi-tenant isolation in both PgVector and Pinecone Serverless under SEC-ISO-01?",
+    "reference_answer": "In PostgreSQL + PgVector, every dense query passes filter={'tenant_id': tenant_id} and every SQL FTS query binds WHERE tenant_id = :tenant_id. In Pinecone Serverless, each tenant gets a dedicated namespace equal to its tenant_id plus metadata filter {'tenant_id': {'$eq': tenant_id}}.",
+    "expected_sources": ["security_policy.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-04",
+    "category": "hybrid_exact_code_lookup",
+    "question": "What triggers error code ERR-VEC-429 and what are the immediate remediation steps?",
+    "reference_answer": "ERR-VEC-429 triggers when PgVector connection pool utilization exceeds 85% for 3 consecutive minutes or Pinecone Serverless returns HTTP 429. Immediate actions include verifying HPA scaling (minReplicas=2, maxReplicas=10), routing non-critical tenants temporarily to Pinecone if Postgres CPU exceeds 80%, and inspecting rag_lexical_chunks GIN index bloat and pg_stat_activity.",
+    "expected_sources": ["sla_and_runbook.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-05",
+    "category": "single_hop_sla",
+    "question": "What are the Tier-1 Mission Critical availability target, P95 latency for agentic mode, RPO, and RTO?",
+    "reference_answer": "Tier-1 Mission Critical has a 99.95% monthly availability target, P95 latency <= 3.8s for crag/agentic modes (<= 1.2s for standard/hybrid), 15 minutes RPO, and 30 minutes RTO.",
+    "expected_sources": ["sla_and_runbook.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-06",
+    "category": "single_hop_compliance",
+    "question": "How long are audit logs retained, how often are AWS KMS CMKs rotated, and what is the GDPR erasure SLA under SEC-DEL-17?",
+    "reference_answer": "Audit logs are retained for 365 days in immutable WORM S3 buckets, AWS KMS CMKs are rotated automatically every 90 days, and GDPR Article 17 erasure tickets (SEC-DEL-17) must purge tenant vectors, lexical rows, and checkpoints within 72 hours.",
+    "expected_sources": ["security_policy.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-07",
+    "category": "multi_hop_cross_doc",
+    "question": "For a regulated healthcare tenant experiencing ERR-LLM-504 timeouts, which RAG modes are mandated by security policy and what temporary reflection setting does the runbook recommend?",
+    "reference_answer": "Under SEC-AUD-03 in security_policy.md, regulated healthcare tenants must use crag or agentic mode for automated groundedness verification and inline citations. Under ERR-LLM-504 in sla_and_runbook.md, engineers should temporarily cap AGENTIC_MAX_REFLECTIONS=1 if latency breaches the Tier-1 P95 of 3.8s and run an offline eval regression before restoring full depth.",
+    "expected_sources": ["security_policy.md", "sla_and_runbook.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-08",
+    "category": "multi_hop_cross_doc",
+    "question": "If a suspected cross-tenant leakage incident occurs, what is the SEV-1 escalation timeline and which isolation policy is implicated?",
+    "reference_answer": "Suspected cross-tenant leakage is a SEV-1 incident implicating policy SEC-ISO-01 (security_policy.md). Per sla_and_runbook.md, SRE must be paged within 5 minutes, war room #inc-sev1-rag opened, Security Incident Commander notified within 15 minutes, affected tenant API tokens immediately revoked, ingestion workers frozen, and a blameless post-mortem completed within 48 hours.",
+    "expected_sources": ["security_policy.md", "sla_and_runbook.md"],
+    "answerable": true
+  },
+  {
+    "id": "eval-09",
+    "category": "out_of_domain_unanswerable",
+    "question": "What is the annual enterprise license price per seat for Meridian Cloud Platform in Japanese Yen?",
+    "reference_answer": "Insufficient enterprise context: the indexed documents do not specify per-seat pricing or Japanese Yen license fees.",
+    "expected_sources": [],
+    "answerable": false
+  },
+  {
+    "id": "eval-10",
+    "category": "out_of_domain_unanswerable",
+    "question": "Who is the current Chief Financial Officer of Meridian Cloud Platform and where is their headquarters office located?",
+    "reference_answer": "Insufficient enterprise context: the indexed documents do not mention the CFO or physical headquarters address.",
+    "expected_sources": [],
+    "answerable": false
+  }
+]

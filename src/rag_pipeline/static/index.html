@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Agentic RAG — Interactive Console</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(34,197,94,.4); }
+    .pill.err { color: var(--err); border-color: rgba(239,68,68,.4); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      padding: 10px 20px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    select, input[type="text"], input[type="number"] {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .samples {
+      display: flex;
+      gap: 8px;
+      padding: 8px 20px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      align-items: center;
+    }
+    .samples span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .chip {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1050px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .msg {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+    .msg.user {
+      background: #172554;
+      border-color: #1d4ed8;
+      align-self: flex-end;
+      max-width: 82%;
+    }
+    .msg.assistant {
+      background: var(--panel);
+      align-self: stretch;
+    }
+    .msg.system {
+      background: rgba(34,197,94,.08);
+      border-color: rgba(34,197,94,.35);
+      font-size: 13px;
+    }
+    .msg.error {
+      background: rgba(239,68,68,.1);
+      border-color: rgba(239,68,68,.4);
+      color: #fecaca;
+    }
+    .answer-text {
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+    .cite-tag {
+      background: rgba(56,189,248,.16);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .step-badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #c7d2fe;
+    }
+    .step-arrow { color: var(--muted); font-size: 12px; }
+    .meta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .subqueries {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .critique {
+      margin-top: 6px;
+      padding: 8px 10px;
+      background: var(--panel-2);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .citations {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .citation-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12.5px;
+    }
+    .citation-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .citation-snippet {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .feedback-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .feedback-btns { display: flex; gap: 6px; align-items: center; }
+    .feedback-btns button { padding: 4px 9px; font-size: 12px; }
+    footer {
+      padding: 12px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+    }
+    .composer {
+      max-width: 1050px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      min-height: 44px;
+      max-height: 120px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Enterprise Agentic RAG</span>
+      <span id="health-pill" class="pill">Checking health...</span>
+    </div>
+    <div class="header-actions">
+      <button id="ingest-btn" class="secondary" onclick="runIngest()">Step 1: Ingest sample_docs</button>
+      <a class="pill" href="/docs" target="_blank" rel="noopener">Swagger /docs</a>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="rag-mode">RAG Mode</label>
+      <select id="rag-mode">
+        <option value="agentic" selected>agentic (Router + Multi-Query + Reflection)</option>
+        <option value="crag">crag (Grade + Rewrite + Fallback)</option>
+        <option value="hybrid">hybrid (Dense + FTS via RRF)</option>
+        <option value="standard">standard (Dense Vector)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="backend">Backend</label>
+      <select id="backend">
+        <option value="pgvector" selected>pgvector</option>
+        <option value="pinecone">pinecone</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="tenant-id">Tenant ID</label>
+      <input id="tenant-id" type="text" value="acme-corp" size="14" />
+    </div>
+    <div class="field">
+      <label for="thread-id">Thread ID (Memory)</label>
+      <input id="thread-id" type="text" value="web-session-01" size="16" />
+    </div>
+    <div class="field">
+      <label for="top-k">Top K</label>
+      <input id="top-k" type="number" value="4" min="1" max="20" style="width:68px" />
+    </div>
+    <button class="secondary" onclick="newThread()">New Thread</button>
+  </div>
+
+  <div class="samples">
+    <span>Try a sample:</span>
+    <button class="chip" onclick="useSample('agentic', 'For a regulated healthcare tenant hitting ERR-LLM-504, which RAG modes are mandated and what reflection cap applies?')">Agentic: Healthcare + ERR-LLM-504</button>
+    <button class="chip" onclick="useSample('hybrid', 'What triggers error code ERR-VEC-429 and how do we remediate it?')">Hybrid: ERR-VEC-429</button>
+    <button class="chip" onclick="useSample('standard', 'What chunk size and embedding model does Meridian use?')">Standard: Chunk size</button>
+    <button class="chip" onclick="useSample('crag', 'What is the cafeteria lunch menu on Fridays?')">CRAG: Out-of-domain guardrail</button>
+  </div>
+
+  <main id="chat">
+    <div class="msg system">
+      <strong>Ready.</strong> Click <strong>Step 1: Ingest sample_docs</strong> (if not already ingested), pick a <strong>RAG Mode</strong>, and ask a question below to see the grounded answer, step-by-step execution trace, and source citations.
+    </div>
+  </main>
+
+  <footer>
+    <div class="composer">
+      <textarea id="query-input" rows="2" placeholder="Ask a question about the ingested documents... (Enter to send, Shift+Enter for newline)"></textarea>
+      <button id="send-btn" onclick="sendQuery()">Send</button>
+    </div>
+  </footer>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const queryInput = document.getElementById("query-input");
+    const sendBtn = document.getElementById("send-btn");
+    const ingestBtn = document.getElementById("ingest-btn");
+    const healthPill = document.getElementById("health-pill");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function formatAnswer(text) {
+      return escapeHtml(text).replace(
+        /\[([a-zA-Z0-9_\-\.]+\.(?:md|txt|pdf))\]/g,
+        '<span class="cite-tag">[$1]</span>'
+      );
+    }
+
+    function scrollBottom() {
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function appendMessage(cls, html) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.innerHTML = html;
+      chatEl.appendChild(div);
+      scrollBottom();
+      return div;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        healthPill.className = "pill ok";
+        healthPill.textContent = `OK · ${data.default_backend} · LangSmith: ${data.langsmith_tracing ? "on" : "off"}`;
+      } catch (e) {
+        healthPill.className = "pill err";
+        healthPill.textContent = "API Unreachable";
+      }
+    }
+
+    async function runIngest() {
+      ingestBtn.disabled = true;
+      ingestBtn.textContent = "Ingesting...";
+      const backend = document.getElementById("backend").value;
+      const tenantId = document.getElementById("tenant-id").value.trim() || "acme-corp";
+      try {
+        const res = await fetch("/ingest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: "data/sample_docs", tenant_id: tenantId, backend }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+        appendMessage(
+          "system",
+          `<strong>Ingested into ${escapeHtml(data.backend)}</strong> (tenant: <code>${escapeHtml(data.tenant_id)}</code>) — ` +
+          `${data.documents_loaded} documents, ${data.chunks_indexed} chunks: <code>${escapeHtml(data.sources.join(", "))}</code>`
+        );
+      } catch (err) {
+        appendMessage("error", `<strong>Ingest failed:</strong> ${escapeHtml(err.message)}`);
+      } finally {
+        ingestBtn.disabled = false;
+        ingestBtn.textContent = "Step 1: Ingest sample_docs";
+      }
+    }
+
+    function newThread() {
+      const id = "web-session-" + Math.random().toString(36).slice(2, 7);
+      document.getElementById("thread-id").value = id;
+      appendMessage("system", `Started new memory thread: <code>${escapeHtml(id)}</code>`);
+    }
+
+    function useSample(mode, text) {
+      document.getElementById("rag-mode").value = mode;
+      queryInput.value = text;
+      queryInput.focus();
+    }
+
+    async function sendFeedback(runId, score, btn) {
+      if (!runId) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch("/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ run_id: runId, key: "user_score", score }),
+        });
+        if (!res.ok) throw new Error("Feedback failed");
+        btn.textContent = score > 0 ? "Liked ✓" : "Disliked ✓";
+      } catch {
+        btn.textContent = "Error";
+      }
+    }
+
+    async function sendQuery() {
+      const query = queryInput.value.trim();
+      if (!query) return;
+
+      const ragMode = document.getElementById("rag-mode").value;
+      const backend = document.getElementById("backend").value;
+      const tenantId = document.getElementById("tenant-id").value.trim() || "acme-corp";
+      const threadId = document.getElementById("thread-id").value.trim() || null;
+      const topK = parseInt(document.getElementById("top-k").value, 10) || 4;
+
+      appendMessage("user", escapeHtml(query));
+      queryInput.value = "";
+      sendBtn.disabled = true;
+
+      const loading = appendMessage(
+        "assistant",
+        `<span style="color:var(--muted)">Running <strong>${escapeHtml(ragMode)}</strong> on <strong>${escapeHtml(backend)}</strong>...</span>`
+      );
+
+      try {
+        const res = await fetch("/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query,
+            rag_mode: ragMode,
+            backend,
+            tenant_id: tenantId,
+            thread_id: threadId,
+            top_k: topK,
+          }),
+        });
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch { throw new Error(text || `HTTP ${res.status}`); }
+        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+
+        const meta = data.trace_metadata || {};
+        const steps = Array.isArray(meta.steps) ? meta.steps : [];
+        const subqueries = Array.isArray(meta.subqueries) ? meta.subqueries : [];
+        const citations = Array.isArray(data.citations) ? data.citations : [];
+
+        let stepsHtml = "";
+        if (steps.length) {
+          stepsHtml = `
+            <div class="section-title">Execution Steps (${escapeHtml(data.rag_mode)})</div>
+            <div class="steps">
+              ${steps.map((s, i) => `${i > 0 ? '<span class="step-arrow">→</span>' : ''}<span class="step-badge">${i + 1}. ${escapeHtml(s)}</span>`).join("")}
+            </div>`;
+        }
+
+        let metaBadges = [];
+        if (meta.route) metaBadges.push(`<span class="pill">route: ${escapeHtml(meta.route)}</span>`);
+        if (meta.reflection_count !== undefined) metaBadges.push(`<span class="pill">reflections: ${meta.reflection_count}</span>`);
+        if (meta.retries !== undefined) metaBadges.push(`<span class="pill">rewrites: ${meta.retries}</span>`);
+        if (meta.is_grounded !== undefined) metaBadges.push(`<span class="pill ${meta.is_grounded ? 'ok' : 'err'}">grounded: ${meta.is_grounded}</span>`);
+        if (meta.is_useful !== undefined) metaBadges.push(`<span class="pill ${meta.is_useful ? 'ok' : 'err'}">useful: ${meta.is_useful}</span>`);
+
+        let subqHtml = "";
+        if (subqueries.length) {
+          subqHtml = `
+            <div class="section-title">Decomposed Sub-queries</div>
+            <ul class="subqueries">${subqueries.map(q => `<li>${escapeHtml(q)}</li>`).join("")}</ul>`;
+        }
+
+        let critiqueHtml = meta.critique
+          ? `<div class="critique"><strong>Reflection critique:</strong> ${escapeHtml(meta.critique)}</div>`
+          : "";
+
+        let citesHtml = "";
+        if (citations.length) {
+          citesHtml = `
+            <div class="section-title">Citations (${citations.length} chunks retrieved)</div>
+            <div class="citations">
+              ${citations.map(c => `
+                <div class="citation-card">
+                  <div class="citation-head">
+                    <span>${escapeHtml(c.source)} #${c.chunk_index}</span>
+                    <span>score: ${c.score != null ? Number(c.score).toFixed(4) : "n/a"}</span>
+                  </div>
+                  <div class="citation-snippet">${escapeHtml(c.snippet)}</div>
+                </div>
+              `).join("")}
+            </div>`;
+        }
+
+        const runId = data.run_id || "";
+        const feedbackHtml = `
+          <div class="feedback-row">
+            <span>mode: <strong>${escapeHtml(data.rag_mode)}</strong> · backend: <strong>${escapeHtml(data.backend)}</strong>${runId ? ` · run_id: <code>${escapeHtml(runId)}</code>` : ""}</span>
+            <div class="feedback-btns">
+              <button class="secondary" ${runId ? "" : "disabled"} onclick="sendFeedback('${escapeHtml(runId)}', 1.0, this)">👍 Good</button>
+              <button class="secondary" ${runId ? "" : "disabled"} onclick="sendFeedback('${escapeHtml(runId)}', 0.0, this)">👎 Bad</button>
+            </div>
+          </div>`;
+
+        loading.innerHTML = `
+          <div class="answer-text">${formatAnswer(data.answer)}</div>
+          ${stepsHtml}
+          ${metaBadges.length ? `<div class="meta-grid">${metaBadges.join("")}</div>` : ""}
+          ${subqHtml}
+          ${critiqueHtml}
+          ${citesHtml}
+          ${feedbackHtml}
+        `;
+        scrollBottom();
+      } catch (err) {
+        loading.className = "msg error";
+        loading.innerHTML = `<strong>Query failed:</strong> ${escapeHtml(err.message)}`;
+      } finally {
+        sendBtn.disabled = false;
+        queryInput.focus();
+      }
+    }
+
+    queryInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendQuery();
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>

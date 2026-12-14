@@ -1,0 +1,27 @@
+# Core AI & Orchestration
+langchain>=0.3.14
+langchain-core>=0.3.29
+langchain-openai>=0.3.0
+langchain-community>=0.3.14
+langchain-text-splitters>=0.3.4
+langgraph>=0.2.60
+langsmith>=0.2.10
+
+# Dual Vector Store Backends
+langchain-postgres>=0.0.12
+langchain-pinecone>=0.2.2
+pinecone>=5.4.2
+psycopg[binary]>=3.2.3
+sqlalchemy>=2.0.36
+pgvector>=0.3.6
+
+# Document Ingestion
+pypdf>=5.1.0
+
+# API, Config & CLI
+fastapi>=0.115.6
+uvicorn[standard]>=0.34.0
+pydantic>=2.10.4
+pydantic-settings>=2.7.0
+typer>=0.15.1
+httpx>=0.28.1

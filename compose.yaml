@@ -1,0 +1,46 @@
+services:
+  pgvector:
+    image: docker.io/pgvector/pgvector:pg16
+    container_name: enterprise-rag-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rag_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag_password}
+      POSTGRES_DB: ${POSTGRES_DB:-enterprise_rag}
+    ports:
+      - "${POSTGRES_PORT:-5445}:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+      - ./infra/init_pgvector.sql:/docker-entrypoint-initdb.d/01_init_pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rag_user} -d ${POSTGRES_DB:-enterprise_rag}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rag-api:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: enterprise-rag-api
+    restart: unless-stopped
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: pgvector
+      POSTGRES_PORT: 5432
+      VECTOR_STORE: ${VECTOR_STORE:-pgvector}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgvector_data:
+    driver: local

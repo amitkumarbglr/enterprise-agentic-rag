@@ -1,0 +1,121 @@
+[build-system]
+requires = ["setuptools>=69.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-agentic-rag"
+version = "1.0.0"
+description = "Production-grade multi-architecture RAG platform (Standard, Hybrid RRF, CRAG, Self-Reflective Agentic) across PgVector and Pinecone Serverless with LangChain, LangGraph, and LangSmith."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "Apache-2.0" }
+authors = [
+  { name = "AI Platform Architecture Team" },
+]
+keywords = [
+  "rag",
+  "agentic-rag",
+  "crag",
+  "langchain",
+  "langgraph",
+  "langsmith",
+  "pgvector",
+  "pinecone",
+  "fastapi",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+  "langchain>=0.3.14",
+  "langchain-core>=0.3.29",
+  "langchain-openai>=0.3.0",
+  "langchain-community>=0.3.14",
+  "langchain-text-splitters>=0.3.4",
+  "langchain-postgres>=0.0.12",
+  "langchain-pinecone>=0.2.2",
+  "langgraph>=0.2.60",
+  "langsmith>=0.2.10",
+  "pinecone>=5.4.2",
+  "psycopg[binary]>=3.2.3",
+  "sqlalchemy>=2.0.36",
+  "pgvector>=0.3.6",
+  "pypdf>=5.1.0",
+  "fastapi>=0.115.6",
+  "uvicorn[standard]>=0.34.0",
+  "pydantic>=2.10.4",
+  "pydantic-settings>=2.7.0",
+  "typer>=0.15.1",
+  "httpx>=0.28.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.4",
+  "pytest-asyncio>=0.25.0",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.8.4",
+  "mypy>=1.14.0",
+  "types-requests>=2.32.0.20241016",
+]
+
+[project.scripts]
+rag-cli = "rag_pipeline.cli:app"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rag_pipeline = ["static/*.html"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "N",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+]
+ignore = [
+  "B008",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+ignore_missing_imports = true
+mypy_path = "src"
+packages = ["rag_pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q --strict-markers"
+markers = [
+  "integration: requires live Postgres, Pinecone, or OpenAI credentials",
+]
